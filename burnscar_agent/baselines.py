@@ -8,7 +8,7 @@ from .views import GRID, cells_to_mask, grid_view
 
 
 def single_pass(vlm, stats, img, mask=None):
-    """Required baseline: one VLM call on the tile with a 16 x 16 grid; the VLM lists the burned cells."""
+    """Baseline: one VLM call on the tile with a 16 x 16 grid; the VLM lists the burned cells."""
     ans = vlm(prompts.single_pass_prompt(GRID), [grid_view(stats.false_colour(img))], tag="single_pass")
     return cells_to_mask(ans.get("burned_cells", []), shape=img.shape[:2])
 

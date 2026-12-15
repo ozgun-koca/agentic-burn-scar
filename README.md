@@ -1,7 +1,6 @@
 # Agentic Wildfire Burn-Scar Segmentation with Spectral Verification
 
-Course project for **AID401 Fundamentals of Computer Vision** (Hacettepe University, Fall 2026), group 15:
-Özgün Serergün Koca and Selman Erenoğlu.
+By Özgün Serergün Koca and Selman Erenoğlu.
 
 A vision-language model (VLM) does not segment burn scars well when asked once. This project wraps one in a
 small agent: a spectral tool proposes candidate masks, the VLM chooses among them and reviews each region,
@@ -35,7 +34,7 @@ flowchart LR
 
 The agent never sees the labels. Every step is recorded in a trace (choice, reasons, measurements, decisions).
 
-**Required baseline:** the same VLM, one call per tile, marks the burned cells of a 16×16 grid drawn on the tile.
+**Baseline:** the same VLM, one call per tile, marks the burned cells of a 16×16 grid drawn on the tile.
 
 ## Data and metric
 
@@ -49,7 +48,7 @@ The agent never sees the labels. Every step is recorded in a trace (choice, reas
 
 | System | IoU | Precision | Recall | IoU small scars | VLM calls / tile |
 |---|---|---|---|---|---|
-| Single-pass VLM (required baseline) | 0.480 | 0.897 | 0.508 | 0.322 | 1.00 |
+| Single-pass VLM (baseline) | 0.480 | 0.897 | 0.508 | 0.322 | 1.00 |
 | Tool only (repaired candidate B) | 0.436 | 0.576 | 0.642 | 0.189 | 0 |
 | Agent without spectral re-check (v2) | 0.611 | 0.929 | 0.641 | 0.401 | 3.70 |
 | **Agent (v3)** | **0.616** | 0.928 | 0.647 | **0.422** | 3.95 |
@@ -74,7 +73,7 @@ Opened once, with every setting frozen on validation (`notebooks/06_test_set_eva
 
 | System | IoU | Precision | Recall | IoU small scars | VLM calls / tile |
 |---|---|---|---|---|---|
-| Single-pass VLM (required baseline) | 0.548 | 0.897 | 0.584 | 0.279 | 1.00 |
+| Single-pass VLM (baseline) | 0.548 | 0.897 | 0.584 | 0.279 | 1.00 |
 | Tool only (repaired candidate B) | 0.512 | 0.649 | 0.707 | 0.219 | 0 |
 | **Agent (v3)** | **0.650** | 0.932 | 0.683 | **0.435** | 4.08 |
 | Ablation: always candidate B (no VLM selection) | 0.587 | 0.823 | 0.672 | 0.334 | 4.03 |
@@ -144,7 +143,7 @@ and run all. A CPU runtime is enough. Results and the VLM cache go to Google Dri
 
 Notes on the notebooks:
 
-- Their explanations are written in Turkish (the course language); code, outputs and figures are in English.
+- Their explanations are written in Turkish; code, outputs and figures are in English.
 - They are kept exactly as they ran, with all outputs, so every number in this README can be traced to a cell.
 - The trained reference rows (U-Net, DeepLabV3+) need the weights trained in our earlier project
   [SatRisk-Net](https://github.com/ozgun-koca/SatRisk-Net). They are not published in either repository (available from the
@@ -173,8 +172,3 @@ about 1.2 USD before tax with `gemini-3.8-flash` at low thinking (prices of Dece
 - VLM answers vary between runs (about ±0.01 IoU on validation); one selection answer changes on some tiles when asked again.
 - Fields and bare soil can measure like burn scars in NBR; both the VLM and the spectral check confuse them. The re-check rule (challenge any drop with burn-like NBR) is eager: on the test set most of its reversals were wrong by count, even though the few right ones recovered large scars.
 - Results depend on one commercial model and its pricing.
-
-## Acknowledgements
-
-Course instructor: Prof. Dr. Nazlı İkizler Cinbiş. The trained reference models come from our earlier
-project [SatRisk-Net](https://github.com/ozgun-koca/SatRisk-Net). Dataset by IBM and NASA.

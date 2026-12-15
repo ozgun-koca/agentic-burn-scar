@@ -1,4 +1,4 @@
-"""Agentic wildfire burn-scar segmentation with spectral verification (AID401, Hacettepe University)."""
+"""Agentic wildfire burn-scar segmentation with spectral verification."""
 from .agent import AgentConfig, BurnScarAgent
 from .baselines import oracle_best, oracle_keep, single_pass, tool_only
 from .metrics import Meter, paired_bootstrap, score, tile_iou

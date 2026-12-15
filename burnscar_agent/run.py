@@ -26,7 +26,7 @@ from .tools import Proposer, filtered
 from .vlm import VLM, gemini_backend
 
 SYSTEMS = {
-    "single": "Single-pass VLM (required baseline)",
+    "single": "Single-pass VLM (baseline)",
     "tool": "Tool only (repaired candidate B)",
     "agent": "Agent",
     "fixed_b": "Ablation: always candidate B",
