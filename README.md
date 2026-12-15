@@ -95,10 +95,15 @@ Paired bootstrap over test tiles (2000 resamples), difference in pooled IoU:
 | Agent − agent without VLM selection | +0.063 | [+0.030, +0.098] |
 | Agent − agent without review | +0.009 | [+0.000, +0.020] |
 
+![Per tile](docs/figures/fig4_per_tile.png)
+
 - The agent is better than the single-pass baseline on 175 tiles, worse on 49 and equal on 40; on small scars it reaches 0.435 against 0.279.
 - Selection picked the best candidate on 68% of tiles (always B would be right on 40%). Review decisions were right 76% of the time (keeping everything: 43%); the zoom tool was used in 18% of reviews.
 - The spectral re-check challenged 87 drops. The VLM changed its mind on 39; only 9 of those regions were truly burned, but they were large scars, while the 30 wrong reversals were small regions. Counted by area the re-check helps: without it (first decisions kept) test IoU would be 0.619 instead of 0.650. Of the 48 drops the VLM upheld, 43 were right.
 - Error attribution on test (labels used after the run): fixing false drops would add 0.007, false keeps 0.019, all review errors 0.027, and perfect selection plus review 0.098. As on validation, selection is where most headroom is.
+
+![Error attribution](docs/figures/fig5_error_attribution.png)
+![Decisions](docs/figures/fig6_decisions.png)
 - Mean 4.1 VLM calls per tile (median 3); 9 of 264 tiles hit the 12-call cap. The test run made about 2,000 new calls for about 5.4 USD before tax.
 ![Examples](docs/figures/fig3_examples.png)
 

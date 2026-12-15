@@ -1,0 +1,9 @@
+system,role,IoU,lo,hi,IoU small,lo small,hi small
+Single-pass VLM (required baseline),baseline,0.5475,0.489,0.5981,0.2791,0.2435,0.3151
+Tool only (NBR candidate B),other,0.5117,0.4374,0.58,0.2194,0.1752,0.2784
+Agent without VLM selection (always B),other,0.5869,0.5108,0.6525,0.3335,0.2746,0.402
+Agent without review (selection only),other,0.641,0.5652,0.7008,0.4311,0.377,0.4872
+Agent (ours),agent,0.6503,0.5829,0.7113,0.4354,0.3814,0.4938
+Oracle reviewer (uses labels),reference,0.7483,0.6945,0.7915,0.5361,0.4749,0.5956
+"U-Net, trained (reference)",reference,0.7952,0.7485,0.8324,0.6197,0.5057,0.7102
+"DeepLabV3+, trained (reference)",reference,0.8335,0.8014,0.8608,0.7309,0.695,0.7672

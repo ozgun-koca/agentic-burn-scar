@@ -1,0 +1,7 @@
+,IoU,IoU small,change vs as run
+Agent as run,0.6503,0.4354,0.0
+without spectral re-check,0.6191,0.4313,-0.0312
+no false drops,0.6577,0.4573,0.0074
+no false keeps,0.6692,0.4721,0.0189
+perfect review of the chosen candidate,0.677,0.4964,0.0267
+perfect selection + perfect review (oracle),0.7483,0.5361,0.098
