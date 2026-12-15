@@ -142,13 +142,22 @@ tests/                 offline tests with synthetic tiles and a scripted VLM
 **Colab (what we used):** open a notebook, add your Gemini API key under Secrets (key icon) as `GEMINI_API_KEY`,
 and run all. A CPU runtime is enough. Results and the VLM cache go to Google Drive.
 
+Notes on the notebooks:
+
+- Their explanations are written in Turkish (the course language); code, outputs and figures are in English.
+- They are kept exactly as they ran, with all outputs, so every number in this README can be traced to a cell.
+- The trained reference rows (U-Net, DeepLabV3+) need the weights trained in our earlier project
+  [SatRisk-Net](https://github.com/ozgun-koca/SatRisk-Net). They are not published in either repository (available from the
+  authors); place `hls_satrisk_models.zip` in `aid401_agentic/models/` on Drive. Without it those rows are skipped and
+  everything else still runs.
+
 **Locally:**
 
 ```bash
 pip install -r requirements.txt
 cp .env.example .env          # then put your own key into .env
 python -m burnscar_agent.run --split val --n 10 --systems single,tool,agent
-pytest -q                     # offline tests, no key needed
+pip install pytest && pytest -q   # offline tests, no key needed
 ```
 
 `--selection vote` or `--selection spectral` switches the selection step; `--systems` also accepts
@@ -160,7 +169,7 @@ about 1.2 USD before tax with `gemini-3.8-flash` at low thinking (prices of Dece
 
 ## Limitations
 
-- The agent can only choose among NBR candidates; burned pixels that no candidate covers are lost (the oracle ceiling is 0.737).
+- The agent can only choose among NBR candidates; burned pixels that no candidate covers are lost (the oracle ceiling is 0.737 on validation and 0.748 on test).
 - VLM answers vary between runs (about ±0.01 IoU on validation); one selection answer changes on some tiles when asked again.
 - Fields and bare soil can measure like burn scars in NBR; both the VLM and the spectral check confuse them. The re-check rule (challenge any drop with burn-like NBR) is eager: on the test set most of its reversals were wrong by count, even though the few right ones recovered large scars.
 - Results depend on one commercial model and its pricing.
