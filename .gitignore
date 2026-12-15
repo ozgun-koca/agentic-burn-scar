@@ -1,0 +1,18 @@
+# secrets: the Gemini API key lives only in .env or Colab Secrets
+.env
+*.key
+
+# data, caches and model weights (downloaded or produced at run time)
+vlm_cache/
+aid401_agentic/
+data/
+*.parquet
+*.pth
+*.npz
+results/*/masks.npz
+
+__pycache__/
+*.pyc
+.pytest_cache/
+.ipynb_checkpoints/
+.DS_Store
