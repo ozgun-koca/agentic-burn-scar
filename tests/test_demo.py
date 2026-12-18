@@ -138,6 +138,13 @@ def test_build_pack_from_test_outputs(hist, recorded, tmp_path):
     assert all(all(v for k, v in r.items() if k not in ("tile", "label")) for r in check_pack(pack))
 
 
+def test_whole_test_set_numbers_round_like_the_results_table(hist, recorded, tmp_path):
+    _, _, tiles = recorded
+    pack = load_pack(save_pack(tmp_path / "pack.npz", hist, tiles, {"agent": 0.6503, "single": 0.5475, "n": 264}))
+    summary = list(Demo(pack).steps(0, "replay"))[-1].summary
+    assert "agent 0.650 · single-pass VLM 0.548" in summary
+
+
 def test_pick_tiles_keeps_the_showcase_and_adds_rules():
     t = pd.DataFrame({"tile": [75, 93, 243, 5, 6, 7], "burned %": [10, 3, 20, 30, 2, 40], "vlm calls": [4, 3, 6, 12, 2, 5],
                       "IoU a": [0.9, 0.1, 0.8, 0.7, 0.6, 0.9], "IoU s": [0.5, 0.4, 0.5, 0.1, 0.2, 0.8]})

@@ -22,6 +22,7 @@ import tempfile
 import threading
 import time
 from dataclasses import dataclass, field
+from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 from typing import Optional
 
@@ -34,7 +35,7 @@ from .metrics import tile_iou
 from .spectral import TrainStats, nbr
 from .tools import Proposer, components
 from .views import GRID, cells_to_mask, grid_view, outline_view, select_view, zoom_view
-from .vlm import VLM, BudgetExceeded, gemini_backend, to_png
+from .vlm import VLM, BudgetExceeded, gemini_backend
 
 TL_PER_USD = 55           # rough cost in Turkish lira per estimated dollar (exchange rate plus VAT, from our own bill)
 DEFAULT_CAP_USD = 0.30    # live spending cap per session
@@ -226,8 +227,8 @@ def chosen_view(view, choice, size=512):
     """Copy of the selection panel with the chosen candidate framed in green (display only)."""
     x, y = {"A": (size, 0), "B": (0, size), "C": (size, size)}[choice]
     out = view.copy()
-    cv2.rectangle(out, (x + 4, y + 4), (x + size - 5, y + size - 5), GREEN, 8)
-    cv2.putText(out, "chosen", (x + size - 120, y + 19), FONT, 0.7, GREEN, 2, cv2.LINE_AA)
+    cv2.rectangle(out, (x + 3, y + 30), (x + size - 4, y + size - 4), GREEN, 6)    # below the panel's title bar
+    cv2.putText(out, "chosen", (x + size - 92, y + 19), FONT, 0.6, GREEN, 2, cv2.LINE_AA)
     return out
 
 
@@ -278,6 +279,11 @@ def picture_html(img, caption="", max_height=None):
 def pictures_html(items):
     """A grid of captioned pictures: `items` is a list of (image, caption)."""
     return '<div class="demo-grid">' + "".join(picture_html(im, cap) for im, cap in items) + "</div>"
+
+
+def _round3(x):
+    """Three decimals, rounding halves up like the results table (0.5475 -> 0.548; '%.3f' would print 0.547)."""
+    return str(Decimal(repr(float(x))).quantize(Decimal("0.001"), rounding=ROUND_HALF_UP))
 
 
 def _cells(mask, grid=GRID):
@@ -388,7 +394,7 @@ class _Steps:
             lines.append(extra)
         o = self.pack.overall
         if o:
-            lines.append(f"Whole test set ({o.get('n', 264)} tiles, pooled IoU): agent {o['agent']:.3f} · single-pass VLM {o['single']:.3f}")
+            lines.append(f"Whole test set ({o.get('n', 264)} tiles, pooled IoU): agent {_round3(o['agent'])} · single-pass VLM {_round3(o['single'])}")
         if (t.mask == 1).sum() == 0:
             lines.append("This tile has no burned pixels in the label, so a prediction with nothing in it scores 1.0.")
         img = result_view(self.fc, t.mask, single_mask, agent_mask, isg, ia)
@@ -581,7 +587,9 @@ class Demo:
                 continue
             display(Markdown(step.text))
             if step.image is not None:
-                display(Image(data=to_png(step.image), width=width if step.kind != "result" else None))
+                # JPEG keeps a saved notebook small (PNG pictures of one run add up to about 15 MB)
+                jpg = cv2.imencode(".jpg", cv2.cvtColor(np.ascontiguousarray(step.image), cv2.COLOR_RGB2BGR), [cv2.IMWRITE_JPEG_QUALITY, 90])[1]
+                display(Image(data=jpg.tobytes(), format="jpeg", width=width if step.kind != "result" else None))
             if step.summary:
                 display(Markdown(step.summary))
 
