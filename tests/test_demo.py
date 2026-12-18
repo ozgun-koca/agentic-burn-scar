@@ -153,4 +153,7 @@ def test_gradio_interface_runs_a_replay(hist, recorded, tmp_path):
     fn = next(d.fn for d in ui.fns.values() if d.fn is not None and d.fn.__name__ == "run")
     last = list(fn(1, "replay", 0))[-1]
     status, _, log, result, summary, gallery = last
-    assert "finished" in status and "5 · Stop" in log and result is not None and "IoU on this tile" in summary and len(gallery) >= 4
+    assert "finished" in status and "5 · Stop" in log and "IoU on this tile" in summary
+    # Pictures travel inside the page (data URIs), never as Gradio file links, which Colab cannot serve without a public link.
+    assert result.startswith('<img class="demo-img"') and "data:image/jpeg;base64," in result
+    assert gallery.count("data:image/jpeg;base64,") >= 4 and "file=" not in result + gallery

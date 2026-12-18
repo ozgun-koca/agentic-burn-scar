@@ -13,6 +13,8 @@ The agent is not changed: a thin wrapper around the VLM reports every call as it
     demo.launch()                       # Gradio interface (no public link)
     demo.show(243, "replay")            # the same steps inside a notebook, without Gradio
 """
+import base64
+import html
 import json
 import queue
 import re
@@ -259,6 +261,23 @@ def result_view(fc, gt, single, agent, iou_single, iou_agent, size=360):
     cv2.rectangle(legend, (230, 17), (262, 19), (0, 0, 0), -1)
     cv2.putText(legend, "white line on the image: ground-truth boundary", (270, 24), FONT, 0.55, (0, 0, 0), 1, cv2.LINE_AA)
     return np.vstack([row, legend])
+
+
+def picture_html(img, caption="", max_height=None):
+    """An <img> tag with the picture inside it (base64 JPEG), with an optional caption.
+
+    The interface sends pictures this way, not as Gradio image files: without a public link, Colab's
+    proxy cannot serve Gradio's file links, and the pictures would show as broken.
+    """
+    ok, buf = cv2.imencode(".jpg", cv2.cvtColor(np.ascontiguousarray(img), cv2.COLOR_RGB2BGR), [cv2.IMWRITE_JPEG_QUALITY, 90])
+    style = f' style="max-height:{max_height}px"' if max_height else ""
+    tag = f'<img class="demo-img"{style} alt="{html.escape(caption)}" src="data:image/jpeg;base64,{base64.b64encode(buf.tobytes()).decode()}">'
+    return f'<figure class="demo-fig">{tag}<figcaption>{html.escape(caption)}</figcaption></figure>' if caption else tag
+
+
+def pictures_html(items):
+    """A grid of captioned pictures: `items` is a list of (image, caption)."""
+    return '<div class="demo-grid">' + "".join(picture_html(im, cap) for im, cap in items) + "</div>"
 
 
 def _cells(mask, grid=GRID):
@@ -570,6 +589,11 @@ class Demo:
     CSS = """
     .step-log p, .step-log li {font-size: 17px !important; line-height: 1.5 !important; margin: 0 0 9px 0;}
     #status {font-size: 15px;}
+    .demo-img {display: block; max-width: 100%; height: auto; margin: 0 auto;}
+    .demo-main {min-height: 480px; display: flex; align-items: center; justify-content: center;}
+    .demo-grid {display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; align-items: start;}
+    .demo-fig {margin: 0;}
+    .demo-fig figcaption {font-size: 14px; text-align: center; padding: 4px 0 0 0;}
     """
     # Keeps the newest step of the log in view while a run adds lines.
     JS = """() => {
@@ -588,7 +612,7 @@ class Demo:
             lines, gallery, t0 = [], [], time.time()
             name = "Live run with Gemini" if mode == "live" else "Replay of the recorded test run"
             keep = gr.update()
-            yield f"**{name}** · tile {tile_id} · starting…", None, "", None, "", []
+            yield f"**{name}** · tile {tile_id} · starting…", "", "", "", "", ""
             for step in self.steps(tile_id, mode, delay):
                 if step.kind == "tick":
                     yield (f"**{name}** · tile {tile_id} · waiting for Gemini · {step.elapsed:.0f} s", keep, keep, keep, keep, keep)
@@ -600,11 +624,11 @@ class Demo:
                 log = "\n\n".join(lines)
                 if step.kind == "result":
                     done = f"**{name}** · tile {tile_id} · finished in {time.time() - t0:.0f} s. {self.budget_text()}"
-                    yield done, keep, log, step.image, step.summary, gallery
+                    yield done, keep, log, picture_html(step.image), step.summary, pictures_html(gallery)
                 elif step.kind == "error":
-                    yield f"{step.text}  \n{self.budget_text()}", keep, log, keep, keep, gallery
+                    yield f"{step.text}  \n{self.budget_text()}", keep, log, keep, keep, pictures_html(gallery)
                 else:
-                    main = step.image if (step.image is not None and step.main) else keep
+                    main = picture_html(step.image, max_height=480) if (step.image is not None and step.main) else keep
                     yield f"**{name}** · tile {tile_id} · {time.time() - t0:.0f} s", main, log, keep, keep, keep
 
         with gr.Blocks(title="Agentic burn-scar segmentation · demo", analytics_enabled=False) as ui:
@@ -621,15 +645,15 @@ class Demo:
             with gr.Row():
                 with gr.Column(scale=3):
                     gr.Markdown("**What the VLM is looking at**")
-                    current = gr.Image(type="numpy", interactive=False, height=480, show_label=False, buttons=["fullscreen"])
+                    current = gr.HTML(elem_classes="demo-main")      # pictures go inline, see picture_html
                 with gr.Column(scale=2):
                     gr.Markdown("**What the agent did**")
                     log = gr.Markdown(elem_classes="step-log", max_height=480)
             gr.Markdown("**Result**")
-            result = gr.Image(type="numpy", interactive=False, show_label=False, buttons=["fullscreen"])
+            result = gr.HTML()
             summary = gr.Markdown()
             with gr.Accordion("Every picture of this run", open=False):
-                gallery = gr.Gallery(columns=4, height=420, label="Pictures")
+                gallery = gr.HTML()
             go.click(run, [tile, mode, delay], [status, current, log, result, summary, gallery], concurrency_limit=1)
         return ui
 
