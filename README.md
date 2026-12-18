@@ -122,7 +122,8 @@ burnscar_agent/        the method as a package (same logic as the notebooks; che
   baselines.py         single-pass baseline, tool only, oracle ceilings
   metrics.py           pooled IoU / F1, small-scar subset, paired bootstrap
   run.py               command-line evaluation
-notebooks/             the experiments in the order they were run (outputs included)
+  demo.py              the live demo: replay of the recorded test run, or a live run, step by step (Gradio)
+notebooks/             the experiments in the order they were run (outputs included), and the demo
 tests/                 offline tests with synthetic tiles and a scripted VLM
 ```
 
@@ -135,6 +136,7 @@ tests/                 offline tests with synthetic tiles and a scripted VLM
 | 05 | Selection step: headroom analysis, voting and spectral selection |
 | 06 | One-time test-set evaluation with bootstrap confidence intervals |
 | 07 | Report and slide figures from the saved test outputs (no API calls) |
+| 08 | Demo: the agent step by step on chosen test tiles, next to the single-pass baseline |
 
 ## Running it
 
@@ -165,6 +167,22 @@ pip install pytest && pytest -q   # offline tests, no key needed
 **Cost:** every answer is cached on disk, keyed by model, thinking level, prompt and image bytes, so reruns
 are free and reproducible. A fresh validation run of the baseline and the agent made about 390 calls and cost
 about 1.2 USD before tax with `gemini-3.8-flash` at low thinking (prices of December 2026).
+
+## Demo
+
+`notebooks/08_demo.ipynb` opens a small Gradio interface in Colab. Pick a test tile and press Run: the left
+panel shows each picture the VLM looks at, the right panel logs every step (propose, select, review, zoom,
+spectral check, stop), and the result row puts the ground truth, the single-pass baseline and the agent side by side.
+
+- **Replay** plays back the recorded test run from its saved trace and masks. No VLM client is created, so it
+  cannot call the API; the results are the ones reported above.
+- **Live** runs the baseline and the agent again with Gemini. Every run starts with an empty cache, so every
+  answer is new, and a session stops making calls after 0.30 USD. A live run can differ a little from the
+  recorded one, because the VLM does not answer exactly the same way every time.
+- The interface is started with `share=False`: no public link, only the account running the notebook can open it.
+- The notebook first packs a few test tiles and their recorded results into one file on Drive, so the demo
+  starts in seconds and does not download the dataset. Without Gradio, `Demo.show(tile, mode)` prints the
+  same steps inside the notebook.
 
 ## Limitations
 

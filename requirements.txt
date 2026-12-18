@@ -9,3 +9,5 @@ tifffile>=2024.1
 # only for the trained reference models (U-Net, DeepLabV3+ from SatRisk-Net)
 torch>=2.1
 segmentation-models-pytorch==0.5.0
+# only for the demo (notebooks/08_demo.ipynb)
+gradio==6.33.1

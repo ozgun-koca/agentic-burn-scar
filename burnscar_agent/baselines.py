@@ -1,9 +1,7 @@
-"""Comparison systems: the required single-pass VLM baseline, the tool alone, and label-using ceilings."""
-import numpy as np
-
+"""Comparison systems: the single-pass VLM baseline, the tool alone, and label-using ceilings."""
 from . import prompts
 from .metrics import tile_iou
-from .tools import Proposer, components, filtered, keep_mask
+from .tools import components, filtered, keep_mask
 from .views import GRID, cells_to_mask, grid_view
 
 
