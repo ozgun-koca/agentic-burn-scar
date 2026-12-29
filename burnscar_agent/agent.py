@@ -5,8 +5,6 @@ The agent never sees the labels. Every step is written to a trace so a run can b
 from dataclasses import dataclass, replace
 from typing import Optional
 
-import numpy as np
-
 from . import prompts
 from .spectral import nbr, ndvi
 from .tools import Proposer, components, keep_mask, region_stats, ring_stats

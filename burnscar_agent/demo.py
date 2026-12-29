@@ -8,10 +8,10 @@ Two modes
 
 The agent is not changed: a thin wrapper around the VLM reports every call as it happens.
 
-    build_pack(dataset, results_dir, stats_file, "demo_pack.npz")   # once, before the presentation
-    demo = Demo(load_pack("demo_pack.npz"), api_key=...)
+    demo = Demo(load_pack("demo/demo_pack.npz"), api_key=...)     # the pack published with this repository
     demo.launch()                       # Gradio interface (no public link)
     demo.show(243, "replay")            # the same steps inside a notebook, without Gradio
+    build_pack(dataset, results_dir, stats_file, "demo_pack.npz")   # rebuilds the pack from the test outputs
 """
 import base64
 import html
@@ -22,7 +22,6 @@ import tempfile
 import threading
 import time
 from dataclasses import dataclass, field
-from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 from typing import Optional
 
@@ -37,7 +36,7 @@ from .tools import Proposer, components
 from .views import GRID, cells_to_mask, grid_view, outline_view, select_view, zoom_view
 from .vlm import VLM, BudgetExceeded, gemini_backend
 
-TL_PER_USD = 55           # rough cost in Turkish lira per estimated dollar (exchange rate plus VAT, from our own bill)
+TL_PER_USD = 55           # rough cost in Turkish lira per estimated dollar (exchange rate plus VAT)
 DEFAULT_CAP_USD = 0.30    # live spending cap per session
 STALL_SECONDS = 120       # give up waiting when Gemini has not answered for this long
 SHOWCASE = {243: "walkthrough tile from the report", 75: "clear agent gain", 93: "failure case"}
@@ -281,11 +280,6 @@ def pictures_html(items):
     return '<div class="demo-grid">' + "".join(picture_html(im, cap) for im, cap in items) + "</div>"
 
 
-def _round3(x):
-    """Three decimals, rounding halves up like the results table (0.5475 -> 0.548; '%.3f' would print 0.547)."""
-    return str(Decimal(repr(float(x))).quantize(Decimal("0.001"), rounding=ROUND_HALF_UP))
-
-
 def _cells(mask, grid=GRID):
     h, w = mask.shape
     return int(mask.reshape(grid, h // grid, grid, w // grid).any(axis=(1, 3)).sum())
@@ -394,7 +388,9 @@ class _Steps:
             lines.append(extra)
         o = self.pack.overall
         if o:
-            lines.append(f"Whole test set ({o.get('n', 264)} tiles, pooled IoU): agent {_round3(o['agent'])} · single-pass VLM {_round3(o['single'])}")
+            # Two decimals, like the tile IoUs above: the pack holds the test table's values, which are already
+            # rounded to four decimals (0.6503 and 0.5475), and rounding a rounded number again can be off by 0.001.
+            lines.append(f"Whole test set ({o.get('n', 264)} tiles, pooled IoU): agent {o['agent']:.2f} · single-pass VLM {o['single']:.2f}")
         if (t.mask == 1).sum() == 0:
             lines.append("This tile has no burned pixels in the label, so a prediction with nothing in it scores 1.0.")
         img = result_view(self.fc, t.mask, single_mask, agent_mask, isg, ia)

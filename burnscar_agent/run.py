@@ -22,7 +22,7 @@ from .baselines import oracle_best, single_pass, tool_only
 from .data import HLSBurnScars, download
 from .metrics import paired_bootstrap, score, small_scar_tiles, tile_iou
 from .spectral import TrainStats
-from .tools import Proposer, filtered
+from .tools import Proposer
 from .vlm import VLM, gemini_backend
 
 SYSTEMS = {

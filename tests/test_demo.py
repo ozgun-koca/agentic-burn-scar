@@ -1,5 +1,6 @@
 """Offline tests of the demo: synthetic tiles and a scripted VLM, no network and no API key needed."""
 import json
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -126,7 +127,7 @@ def test_build_pack_from_test_outputs(hist, recorded, tmp_path):
     np.savez_compressed(res / "test_masks.npz", **{agent_key: np.packbits(np.stack([t.agent_mask for t in tiles]), axis=-1),
                                                    single_key: np.packbits(np.stack([t.single_mask for t in tiles]), axis=-1)})
     (res / "test_traces.json").write_text(json.dumps({agent_key: [t.trace for t in tiles]}))
-    pd.DataFrame({"IoU": [0.548, 0.650]}, index=[single_key, agent_key]).to_csv(res / "test_results.csv")
+    pd.DataFrame({"IoU": [0.5475, 0.6503]}, index=[single_key, agent_key]).to_csv(res / "test_results.csv")
     np.savez(tmp_path / "stats.npz", **hist)
 
     class Data:
@@ -134,15 +135,26 @@ def test_build_pack_from_test_outputs(hist, recorded, tmp_path):
             assert split == "test"
             return tiles[i].img, tiles[i].mask
     pack = load_pack(build_pack(Data(), res, tmp_path / "stats.npz", tmp_path / "demo" / "pack.npz", {1: "large", 0: "small"}))
-    assert list(pack.tiles) == [1, 0] and pack.overall == {"agent": 0.65, "single": 0.548, "n": 2}
+    assert list(pack.tiles) == [1, 0] and pack.overall == {"agent": 0.6503, "single": 0.5475, "n": 2}
     assert all(all(v for k, v in r.items() if k not in ("tile", "label")) for r in check_pack(pack))
 
 
-def test_whole_test_set_numbers_round_like_the_results_table(hist, recorded, tmp_path):
+def test_whole_test_set_line_uses_two_decimals(hist, recorded, tmp_path):
     _, _, tiles = recorded
     pack = load_pack(save_pack(tmp_path / "pack.npz", hist, tiles, {"agent": 0.6503, "single": 0.5475, "n": 264}))
     summary = list(Demo(pack).steps(0, "replay"))[-1].summary
-    assert "agent 0.650 · single-pass VLM 0.548" in summary
+    assert "Whole test set (264 tiles, pooled IoU): agent 0.65 · single-pass VLM 0.55" in summary
+
+
+def test_published_pack_is_consistent():
+    """The pack shipped in demo/ (seven real test tiles): recorded masks give the recorded IoU, regions can be redrawn."""
+    path = Path(__file__).resolve().parents[1] / "demo" / "demo_pack.npz"
+    if not path.exists():
+        pytest.skip("demo/demo_pack.npz is not in this checkout")
+    pack = load_pack(path)
+    assert len(pack.tiles) >= 3 and pack.overall
+    for row in check_pack(pack):
+        assert all(v for k, v in row.items() if k not in ("tile", "label")), row
 
 
 def test_pick_tiles_keeps_the_showcase_and_adds_rules():

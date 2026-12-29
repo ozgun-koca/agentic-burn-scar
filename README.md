@@ -40,11 +40,15 @@ The agent never sees the labels. Every step is recorded in a trace (choice, reas
 
 - [IBM–NASA HLS Burn Scars](https://huggingface.co/datasets/ibm-nasa-geospatial/hls_burn_scars): 6-band Harmonized Landsat Sentinel-2 tiles, 512×512 at 30 m.
 - Split (same as our earlier project SatRisk-Net): the Hugging Face train split is shuffled with seed 42 into 459 train and 81 validation tiles. The 264 test tiles were opened once, for the final evaluation.
+- Licence of the dataset: CC BY 4.0. `demo/demo_pack.npz` redistributes seven of its test tiles for the demo.
 - Metric: IoU of the burn class, pooled over all pixels of all tiles; pixels labelled −1 (missing) are ignored. We also report IoU on tiles whose burned share is under 5% ("small scars").
 
 ## Results
 
 ### Validation (81 tiles), used for every design decision
+
+The table is the run of notebook 04. Notebooks 03 and 05 hold another, independent run of the same pipeline:
+0.476 for the baseline, 0.620 for v2 and 0.624 for v3. The difference between the two runs is the run-to-run noise.
 
 | System | IoU | Precision | Recall | IoU small scars | VLM calls / tile |
 |---|---|---|---|---|---|
@@ -73,7 +77,7 @@ Opened once, with every setting frozen on validation (`notebooks/06_test_set_eva
 
 | System | IoU | Precision | Recall | IoU small scars | VLM calls / tile |
 |---|---|---|---|---|---|
-| Single-pass VLM (baseline) | 0.548 | 0.897 | 0.584 | 0.279 | 1.00 |
+| Single-pass VLM (baseline) | 0.547 | 0.897 | 0.584 | 0.279 | 1.00 |
 | Tool only (repaired candidate B) | 0.512 | 0.649 | 0.707 | 0.219 | 0 |
 | **Agent (v3)** | **0.650** | 0.932 | 0.683 | **0.435** | 4.08 |
 | Ablation: always candidate B (no VLM selection) | 0.587 | 0.823 | 0.672 | 0.334 | 4.03 |
@@ -81,7 +85,7 @@ Opened once, with every setting frozen on validation (`notebooks/06_test_set_eva
 | Agent's selection + perfect review (analysis, labels) | 0.677 | 0.971 | 0.691 | 0.496 | – |
 | Oracle reviewer (labels, top 8): ceiling of this design | 0.748 | 0.953 | 0.777 | 0.536 | – |
 | U-Net, trained (SatRisk-Net, reference) | 0.795 | 0.865 | 0.908 | 0.620 | – |
-| DeepLabV3+, trained (SatRisk-Net, reference) | 0.834 | 0.904 | 0.914 | 0.731 | – |
+| DeepLabV3+, trained (SatRisk-Net, reference) | 0.833 | 0.904 | 0.914 | 0.731 | – |
 
 ![Main test results](docs/figures/fig1_main_results.png)
 
@@ -94,19 +98,20 @@ Paired bootstrap over test tiles (2000 resamples), difference in pooled IoU:
 | Agent − agent without VLM selection | +0.063 | [+0.030, +0.098] |
 | Agent − agent without review | +0.009 | [+0.000, +0.020] |
 
+Differences are computed before rounding.
+
 ![Per tile](docs/figures/fig4_per_tile.png)
 
-- The agent is better than the single-pass baseline on 175 tiles, worse on 49 and equal on 40; on small scars it reaches 0.435 against 0.279.
+- The agent is better than the single-pass baseline on 175 tiles, worse on 49 and equal on 40; on small scars it reaches 0.435 against 0.279. F1 is 0.788 against 0.708.
 - Selection picked the best candidate on 68% of tiles (always B would be right on 40%). Review decisions were right 76% of the time (keeping everything: 43%); the zoom tool was used in 18% of reviews.
 - The spectral re-check challenged 87 drops. The VLM changed its mind on 39; only 9 of those regions were truly burned, but they were large scars, while the 30 wrong reversals were small regions. Counted by area the re-check helps: without it (first decisions kept) test IoU would be 0.619 instead of 0.650. Of the 48 drops the VLM upheld, 43 were right.
 - Error attribution on test (labels used after the run): fixing false drops would add 0.007, false keeps 0.019, all review errors 0.027, and perfect selection plus review 0.098. As on validation, selection is where most headroom is.
+- Mean 4.1 VLM calls per tile (median 3); 9 of 264 tiles were stopped by the 12-call cap. The test run made about 2,000 new calls for about 5.4 USD before tax: about 0.008 USD per tile for the agent, and about the same for the single-pass baseline.
+- Our evaluation reproduces last year's trained DeepLabV3+ result (0.833 here, 0.830–0.843 in the SatRisk-Net report).
 
 ![Error attribution](docs/figures/fig5_error_attribution.png)
 ![Decisions](docs/figures/fig6_decisions.png)
-- Mean 4.1 VLM calls per tile (median 3); 9 of 264 tiles hit the 12-call cap. The test run made about 2,000 new calls for about 5.4 USD before tax.
 ![Examples](docs/figures/fig3_examples.png)
-
-- Our evaluation reproduces last year's trained DeepLabV3+ result (0.834 here, 0.830–0.843 in the SatRisk-Net report).
 
 ## Repository layout
 
@@ -124,6 +129,7 @@ burnscar_agent/        the method as a package (same logic as the notebooks; che
   run.py               command-line evaluation
   demo.py              the live demo: replay of the recorded test run, or a live run, step by step (Gradio)
 notebooks/             the experiments in the order they were run (outputs included), and the demo
+demo/                  demo_pack.npz: seven test tiles with their recorded results, for the demo's replay mode
 tests/                 offline tests with synthetic tiles and a scripted VLM
 ```
 
@@ -135,7 +141,7 @@ tests/                 offline tests with synthetic tiles and a scripted VLM
 | 04 | Agent v3 (spectral re-check), counterfactual error attribution, four ablations |
 | 05 | Selection step: headroom analysis, voting and spectral selection |
 | 06 | One-time test-set evaluation with bootstrap confidence intervals |
-| 07 | Report and slide figures from the saved test outputs (no API calls) |
+| 07 | Figures from the saved test outputs (no API calls) |
 | 08 | Demo: the agent step by step on chosen test tiles, next to the single-pass baseline |
 
 ## Running it
@@ -175,18 +181,21 @@ panel shows each picture the VLM looks at, the right panel logs every step (prop
 spectral check, stop), and the result row puts the ground truth, the single-pass baseline and the agent side by side.
 
 - **Replay** plays back the recorded test run from its saved trace and masks. No VLM client is created, so it
-  cannot call the API; the results are the ones reported above.
+  cannot call the API; the results are the ones reported above. It needs no API key, no Google Drive and no
+  dataset download: the notebook reads `demo/demo_pack.npz` from this repository.
 - **Live** runs the baseline and the agent again with Gemini. Every run starts with an empty cache, so every
   answer is new, and a session stops making calls after 0.30 USD. A live run can differ a little from the
   recorded one, because the VLM does not answer exactly the same way every time.
 - The interface is started with `share=False`: no public link, only the account running the notebook can open it.
-- The notebook first packs a few test tiles and their recorded results into one file on Drive, so the demo
-  starts in seconds and does not download the dataset. Without Gradio, `Demo.show(tile, mode)` prints the
-  same steps inside the notebook.
+- The pack holds seven test tiles (the walkthrough tile 243, a clear gain, the worst failure and four tiles
+  picked by simple rules) with the agent's trace and both masks from the test run. The notebook checks that
+  these masks give the recorded IoU. Without Gradio, `Demo.show(tile, mode)` prints the same steps inside the
+  notebook.
 
 ## Limitations
 
 - The agent can only choose among NBR candidates; burned pixels that no candidate covers are lost (the oracle ceiling is 0.737 on validation and 0.748 on test).
 - VLM answers vary between runs (about ±0.01 IoU on validation); one selection answer changes on some tiles when asked again.
 - Fields and bare soil can measure like burn scars in NBR; both the VLM and the spectral check confuse them. The re-check rule (challenge any drop with burn-like NBR) is eager: on the test set most of its reversals were wrong by count, even though the few right ones recovered large scars.
+- The note that labels are fire perimeters was added to the agent's prompts during development. The baseline prompt does not have it, and the baseline was not tested with it.
 - Results depend on one commercial model and its pricing.
