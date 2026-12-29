@@ -17,6 +17,15 @@ class BudgetExceeded(RuntimeError):
     pass
 
 
+class CacheMiss(RuntimeError):
+    """Raised by `cache_only_backend` when a question is not in the cache."""
+
+
+def cache_only_backend(prompt, pngs, want_json):
+    """A backend that never sends anything: every question must already be in the cache (replay)."""
+    raise CacheMiss("not in the cache (nothing was sent to the API)")
+
+
 def to_png(rgb):
     ok, buf = cv2.imencode(".png", cv2.cvtColor(rgb, cv2.COLOR_RGB2BGR))
     return buf.tobytes()
@@ -82,7 +91,8 @@ class VLM:
 
     The cache key covers the model, thinking level, prompt and image bytes, so a rerun with the same
     settings costs nothing and gives the same answers. New calls stop once the estimated spend of this
-    session passes `max_usd`.
+    session passes `max_usd`. `log` keeps one line per question (cache key, tag, token counts, cached or new),
+    so the cost of a run can be computed afterwards, also when every answer came from the cache.
     """
 
     def __init__(self, backend, cache_dir, model=MODEL, thinking=THINKING, max_usd=3.0):
@@ -91,6 +101,7 @@ class VLM:
         self.cache_dir.mkdir(parents=True, exist_ok=True)
         self.lock = threading.Lock()
         self.usage = {"api_calls": 0, "cache_hits": 0, "tokens_in": 0, "tokens_out": 0}
+        self.log = []
 
     def spent(self):
         return (self.usage["tokens_in"] * PRICE_IN + self.usage["tokens_out"] * PRICE_OUT) / 1e6
@@ -99,7 +110,8 @@ class VLM:
         pngs = [to_png(im) for im in images]
         key = hashlib.sha256(json.dumps([self.model, self.thinking, prompt, want_json]).encode() + b"".join(pngs)).hexdigest()[:24]
         f = self.cache_dir / f"{key}.json"
-        if f.exists():
+        cached = f.exists()
+        if cached:
             rec = json.loads(f.read_text())
             with self.lock:
                 self.usage["cache_hits"] += 1
@@ -117,4 +129,7 @@ class VLM:
                 self.usage["api_calls"] += 1
                 self.usage["tokens_in"] += tin
                 self.usage["tokens_out"] += tout
+        with self.lock:
+            self.log.append({"key": key, "tag": tag, "cached": cached,
+                             "tokens_in": rec.get("tokens_in") or 0, "tokens_out": rec.get("tokens_out") or 0})
         return parse_json(rec["text"]) if want_json else rec["text"]

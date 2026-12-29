@@ -8,7 +8,8 @@ import json
 import numpy as np
 import pytest
 
-from burnscar_agent import AgentConfig, BudgetExceeded, BurnScarAgent, Meter, Proposer, TrainStats, VLM, tile_iou
+from burnscar_agent import (AgentConfig, BudgetExceeded, BurnScarAgent, CacheMiss, Meter, Proposer, TrainStats, VLM,
+                            cache_only_backend, tile_iou)
 from burnscar_agent.baselines import oracle_best, oracle_keep
 from burnscar_agent.spectral import scan_train
 from burnscar_agent.views import cells_to_mask
@@ -80,6 +81,24 @@ def test_cache_makes_reruns_free(stats, tmp_path):
     n = backend.calls
     b = BurnScarAgent(vlm, stats).run(img)[0]
     assert backend.calls == n and np.array_equal(a, b)
+
+
+def test_replay_reads_the_cache_and_never_calls_the_api(stats, tmp_path):
+    img, _ = synthetic_tile(10)
+    live = VLM(ScriptedBackend(), tmp_path)
+    first, trace = BurnScarAgent(live, stats).run(img)
+    assert all(not e["cached"] for e in live.log) and len(live.log) == trace[-1]["vlm_calls"]
+
+    replay = VLM(cache_only_backend, tmp_path, max_usd=0.0)          # same cache folder, no API behind it
+    again, _ = BurnScarAgent(replay, stats).run(img)
+    assert np.array_equal(first, again)
+    assert replay.usage["api_calls"] == 0 and all(e["cached"] for e in replay.log)
+    assert [e["key"] for e in replay.log] == [e["key"] for e in live.log]
+    assert sum(e["tokens_in"] for e in replay.log) == live.usage["tokens_in"]
+
+    other, _ = synthetic_tile(11, scars=((300, 300, 40),))            # a tile that was never asked about
+    with pytest.raises(CacheMiss):
+        BurnScarAgent(replay, stats).run(other)
 
 
 def test_stop_rule_caps_the_calls(stats, tmp_path):

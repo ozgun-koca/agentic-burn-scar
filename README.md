@@ -128,13 +128,15 @@ burnscar_agent/        the method as a package (same logic as the notebooks; che
   metrics.py           pooled IoU / F1, small-scar subset, paired bootstrap
   run.py               command-line evaluation
   demo.py              the live demo: replay of the recorded test run, or a live run, step by step (Gradio)
-notebooks/             the experiments in the order they were run (outputs included), and the demo
+notebooks/             00: the main notebook (all results, replayed); 01-08: the experiments in the order they were run (outputs included) and the demo
 demo/                  demo_pack.npz: seven test tiles with their recorded results, for the demo's replay mode
+recorded_run/          the one-time test run: every VLM answer (vlm_cache.zip) and the saved outputs (test_outputs.zip)
 tests/                 offline tests with synthetic tiles and a scripted VLM
 ```
 
 | Notebook | Content |
 |---|---|
+| 00 | **Main notebook** (English): baseline, agent and ablations on the 264 test tiles, metric with bootstrap intervals, error analysis, API cost. Replays the recorded answers, so it needs no API key |
 | 01 | Data, training statistics, NBR baseline, oracle ceilings, first VLM calls |
 | 02 | Proposal-tool experiments (two-index rules, closing, k-means) and last year's trained models |
 | 03 | Full validation run: single-pass baseline and agent v2, decision analysis, cost |
@@ -146,12 +148,22 @@ tests/                 offline tests with synthetic tiles and a scripted VLM
 
 ## Running it
 
-**Colab (what we used):** open a notebook, add your Gemini API key under Secrets (key icon) as `GEMINI_API_KEY`,
+**Reproduce the results without an API key:** open `notebooks/00_main_results.ipynb` (in Colab or locally) and run all.
+It clones this repository, downloads the dataset and runs the whole pipeline again on the test tiles; each question to the
+VLM is answered from `recorded_run/vlm_cache.zip`, so nothing is sent to the API. At the end it compares its numbers with
+the reported ones. Two live modes (`live_sample`, `live_full`) call Gemini with your own key, read from the environment
+variable `GEMINI_API_KEY` or from Colab Secrets.
+
+Replay needs **OpenCV 4**: the cache key covers the image bytes, and OpenCV 5 draws the text labels in two of the pictures
+differently. The main notebook and the demo notebook install OpenCV 4 into a separate folder when the runtime has another
+major version; `requirements.txt` asks for OpenCV 4 as well.
+
+**The development notebooks in Colab (what we used):** open a notebook, add your Gemini API key under Secrets (key icon) as `GEMINI_API_KEY`,
 and run all. A CPU runtime is enough. Results and the VLM cache go to Google Drive.
 
 Notes on the notebooks:
 
-- Their explanations are written in Turkish; code, outputs and figures are in English.
+- The explanations of notebooks 01 to 08 are written in Turkish; code, outputs and figures are in English. Notebook 00 is in English.
 - They are kept exactly as they ran, with all outputs, so every number in this README can be traced to a cell.
 - The trained reference rows (U-Net, DeepLabV3+) need the weights trained in our earlier project
   [SatRisk-Net](https://github.com/ozgun-koca/SatRisk-Net). They are not published in either repository (available from the

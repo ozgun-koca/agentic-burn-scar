@@ -34,7 +34,7 @@ from .metrics import tile_iou
 from .spectral import TrainStats, nbr
 from .tools import Proposer, components
 from .views import GRID, cells_to_mask, grid_view, outline_view, select_view, zoom_view
-from .vlm import VLM, BudgetExceeded, gemini_backend
+from .vlm import VLM, BudgetExceeded, CacheMiss, cache_only_backend, gemini_backend
 
 TL_PER_USD = 55           # rough cost in Turkish lira per estimated dollar (exchange rate plus VAT)
 DEFAULT_CAP_USD = 0.30    # live spending cap per session
@@ -174,15 +174,6 @@ def check_pack(pack):
                      "regions redrawn": all(boxes.get(s["region"]) == list(s["bbox"]) for s in reviews),
                      "calls add up": calls == tr["summary"]["vlm_calls"]})
     return rows
-
-
-class CacheMiss(RuntimeError):
-    pass
-
-
-def cache_only_backend(prompt, pngs, want_json):
-    """A backend that never sends anything: every question must already be in the cache."""
-    raise CacheMiss("not in the cache (nothing was sent to the API)")
 
 
 def check_code_against_cache(pack, cache_dir):

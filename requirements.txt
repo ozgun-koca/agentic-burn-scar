@@ -1,6 +1,6 @@
 numpy>=1.26
 pandas>=2.0
-opencv-python-headless>=4.8
+opencv-python-headless>=4.8,<5   # replaying the recorded answers needs OpenCV 4 (OpenCV 5 draws text labels differently)
 matplotlib>=3.7
 google-genai>=1.0
 datasets>=2.18
