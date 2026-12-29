@@ -93,7 +93,7 @@ Paired bootstrap over test tiles (2000 resamples), difference in pooled IoU:
 
 | Comparison | Difference | 95% interval |
 |---|---|---|
-| Agent − single-pass VLM | +0.103 | [+0.040, +0.154] |
+| Agent − single-pass VLM | +0.103 | [+0.039, +0.154] |
 | Agent − tool only | +0.139 | [+0.077, +0.197] |
 | Agent − agent without VLM selection | +0.063 | [+0.030, +0.098] |
 | Agent − agent without review | +0.009 | [+0.000, +0.020] |
